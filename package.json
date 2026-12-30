@@ -1,6 +1,6 @@
 {
   "name": "@jasara/azlabels-ts-generator",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "TypeScript ZPL label generator for Amazon FNSKU/barcode labels, verified byte-for-byte against a reference implementation via a shared conformance corpus.",
   "type": "module",
   "main": "./dist/index.cjs",
