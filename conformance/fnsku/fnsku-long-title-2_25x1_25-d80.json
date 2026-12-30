@@ -1,0 +1,19 @@
+{
+    "name": "fnsku-long-title-2_25x1_25-d80",
+    "input": {
+        "size": "5.71x3.17",
+        "density": 80,
+        "labels": [
+            {
+                "type": "fnsku",
+                "count": 1,
+                "barcode_value": "X002339GD5",
+                "title": "Medium Sling Backpack 9x11 Lightweight Sling Bag with Adjustable Strap and Zip Pockets",
+                "condition": "New",
+                "msku": null,
+                "expiration_date": null
+            }
+        ]
+    },
+    "expectedZpl": "^XA^LH10,10^LS0^LT0^PW457^FWN^CF0,30^BY2^FO89,28^BCN,76,N^FDX002339GD5^FS^CF0,30^FO163,119^FDX002339GD5^FS^CF0,23^FO14,149^TBN,411,51^FDMedium Sling Backpack 9x11 Lightweight Sling Bag with Adjustable Strap and Zip Pockets^FS^CF0,23^FO14,205^FDNew^FS^XZ"
+}

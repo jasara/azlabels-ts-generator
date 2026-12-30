@@ -11,6 +11,9 @@
 export type Density = number | null;
 export type DotAxis = "height" | "width";
 
+/** Dots that ^LH shifts every field right and down. */
+export const LABEL_HOME = 10;
+
 export class ZplManager {
   zpl = "";
   readonly dotWidth: number;
@@ -33,7 +36,7 @@ export class ZplManager {
 
   start(): void {
     // Start label, normal orientation, home at 10,10, shift 0, top 0.
-    this.zpl += "^XA^LH10,10^LS0^LT0";
+    this.zpl += "^XA^LH" + LABEL_HOME + "," + LABEL_HOME + "^LS0^LT0";
     this.zpl += "^PW" + this.dotWidth; // print width in dots
     this.zpl += "^FWN^CF0,30"; // font type 0, size 30
   }

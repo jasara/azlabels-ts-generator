@@ -5,7 +5,9 @@
  * shared conformance corpus.
  */
 
-import { ZplManager, type Density } from "./zplManager";
+import { LABEL_HOME, ZplManager, type Density } from "./zplManager";
+
+const SMALL_TITLE_FONT_SIZE = 20;
 
 export type LabelType = "fnsku" | "divider";
 
@@ -102,10 +104,14 @@ export class FNSKU {
 
     this.zpl.currentY += this.zpl.getDots(0.12);
 
+    let conditionFontSize = this.zpl.getFontSize("condition");
+
     if (!expirationDate) {
-      // Product title as a text box.
-      const textboxHeight = this.zpl.textboxHeight(title);
-      this.zpl.append("^CFA," + this.zpl.getFontSize("title"));
+      // Product title as a text box, with the condition in the same size so that both fit on the label.
+      const titleFontSize = this.titleFontSize();
+      conditionFontSize = titleFontSize;
+      const textboxHeight = this.titleBoxHeight(title, titleFontSize);
+      this.zpl.append("^CF0," + titleFontSize);
       this.zpl.append("^FO" + this.leftMargin + "," + this.zpl.currentY);
       this.zpl.append(
         "^TBN," + this.zpl.getDots(0.9, "width") + "," + textboxHeight,
@@ -123,7 +129,7 @@ export class FNSKU {
     }
 
     // Condition.
-    this.zpl.append("^CF0," + this.zpl.getFontSize("condition"));
+    this.zpl.append("^CF0," + conditionFontSize);
     this.zpl.append("^FO" + this.leftMargin + "," + this.zpl.currentY);
     this.zpl.append("^FD" + condition + "^FS");
 
@@ -147,6 +153,42 @@ export class FNSKU {
     }
 
     this.zpl.finish();
+  }
+
+  /** The normal title size, or a smaller one on labels too short for two lines of it. */
+  private titleFontSize(): number {
+    const fontSize = this.zpl.getFontSize("title");
+
+    return this.titleLinesThatFit(fontSize) >= 2 ? fontSize : SMALL_TITLE_FONT_SIZE;
+  }
+
+  /** Lines of title that fit between the current position and the condition line at the bottom of the label. */
+  private titleLinesThatFit(fontSize: number): number {
+    const conditionHeight = fontSize + this.zpl.getDots(0.02);
+    const bottomMargin = this.zpl.getDots(0.02);
+    const availableHeight =
+      this.zpl.dotHeight - LABEL_HOME - this.zpl.currentY - conditionHeight - bottomMargin;
+
+    let lines = 1;
+    while (this.titleLinesHeight(lines + 1, fontSize) <= availableHeight) {
+      lines++;
+    }
+
+    return lines;
+  }
+
+  /** Printers advance up to 1.25x the font size per text box line, and slice any line the box only partly covers. */
+  private titleLinesHeight(lines: number, fontSize: number): number {
+    return fontSize + Math.floor((lines - 1) * fontSize * 1.25);
+  }
+
+  private titleBoxHeight(title: string, fontSize: number): number {
+    const wantedLines = Math.ceil(this.zpl.textboxHeight(title) / (fontSize * 1.25));
+
+    return this.titleLinesHeight(
+      Math.min(wantedLines, this.titleLinesThatFit(fontSize)),
+      fontSize,
+    );
   }
 
   private createDividerLabel(
