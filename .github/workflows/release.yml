@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # push the version bump, tag and GitHub release
+  id-token: write # npm trusted publishing
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The tip of main rather than the triggering commit, so a re-run or queued run
+      # builds on any version bump already pushed.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check whether this commit is already released
+        id: check
+        run: |
+          if [ -n "$(git tag --points-at HEAD --list 'v*')" ]; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.check.outputs.released == 'false'
+        run: npm ci
+      - if: steps.check.outputs.released == 'false'
+        run: npm test
+      - if: steps.check.outputs.released == 'false'
+        run: npm run typecheck
+
+      # A version that is not on npm yet is published as is: either a minor or major bump
+      # made in the pull request, or a bump whose publish failed. Pushes made with the
+      # workflow token do not trigger workflows, so the bump commit cannot loop.
+      - name: Bump the patch version if the current one is published
+        if: steps.check.outputs.released == 'false'
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          versions="$(npm view "$name" versions --json)"
+
+          if VERSIONS="$versions" VERSION="$version" node -e 'process.exit([JSON.parse(process.env.VERSIONS)].flat().includes(process.env.VERSION) ? 0 : 1)'; then
+            npm version patch --no-git-tag-version
+            version="$(node -p "require('./package.json').version")"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "chore: release $version"
+            git push origin HEAD:main
+          fi
+
+      - if: steps.check.outputs.released == 'false'
+        run: npm publish
+      - name: Tag and create the GitHub release
+        if: steps.check.outputs.released == 'false'
+        run: gh release create "v$(node -p "require('./package.json').version")" --target "$(git rev-parse HEAD)" --generate-notes

@@ -62,6 +62,13 @@ You can spot-check any fixture's `expectedZpl` visually by pasting it into
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run build` | bundle ESM + CJS + types to `dist/` via tsup |
 
+## Releases
+
+Every merge to `main` publishes to npm through `.github/workflows/release.yml`, which
+bumps the patch version, publishes, then tags the commit and creates a GitHub release.
+For a minor or major release, set the version in the pull request
+(`npm version minor --no-git-tag-version`) and it is published as is.
+
 ## Scope & caveats
 
 - **FNSKU + divider labels only.** Other label types can be added the same way as
